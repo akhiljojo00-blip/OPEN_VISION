@@ -673,7 +673,9 @@ class UltronWorkspace(QWidget):
             from core.ultron import pilot as _pilot
             _pilot.set_pilot_mode(val)
             _pilot.reset_partial_state()
-            if not val:
+            if val:
+                _pilot.rearm_stop_if_idle()
+            else:
                 from actions import vision_task as vt
                 vt.cancel_active_router("pilot_off")
         except Exception:

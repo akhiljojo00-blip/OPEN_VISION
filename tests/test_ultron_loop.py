@@ -45,6 +45,8 @@ class TestUltronLoop(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.audit_log = audit.AuditLog(Path(self._tmp.name) / "loop_audit.db", max_rows=200)
         self.stop_ctrl = stop_mod.StopController(
+            key_down_fn=lambda _vk: False,
+            cursor_pos_fn=lambda: None,
             release_fn=lambda: ["mouse_left"],
             audit_log=self.audit_log,
         )

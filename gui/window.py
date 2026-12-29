@@ -1286,9 +1286,10 @@ class MainWindow(QMainWindow):
         self._title_lbl.setStyleSheet(f"color: {C.WHITE}; background: transparent;")
         self._title_lbl.setToolTip(self._subtitle(display))
         name_col.addWidget(self._title_lbl)
-        self._sub_lbl = QLabel(f"{APP_VERSION}  ·  UNIFIED AI DESKTOP ASSISTANT")
-        self._sub_lbl.setFont(px_font(9, QFont.Weight.DemiBold, spacing=2.2))
+        self._sub_lbl = QLabel(f"{APP_VERSION}  ·  AI DESKTOP ASSISTANT")
+        self._sub_lbl.setFont(px_font(9, QFont.Weight.DemiBold, spacing=1.4))
         self._sub_lbl.setStyleSheet(f"color: {C.PRI_DIM}; background: transparent;")
+        self._sub_lbl.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         name_col.addWidget(self._sub_lbl)
         lay.addLayout(name_col)
         lay.addSpacing(8)
@@ -3170,7 +3171,9 @@ class MainWindow(QMainWindow):
             from core.ultron import pilot as _pilot
             _pilot.set_pilot_mode(new_val)
             _pilot.reset_partial_state()
-            if not new_val:
+            if new_val:
+                _pilot.rearm_stop_if_idle()
+            else:
                 from actions import vision_task as vt
                 vt.cancel_active_router("pilot_off")
         except Exception:

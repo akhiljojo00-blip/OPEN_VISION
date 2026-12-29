@@ -58,6 +58,30 @@ def reset_partial_state() -> None:
         _last_partial_match = None
 
 
+def rearm_stop_if_idle(*, stop_ctrl: Any = None) -> bool:
+    """Clear a stale latched StopController state before a brand-new user turn.
+
+    Never clears stop state while an ULTRON task worker is still actively running
+    or unwinding (mid-flight emergency stop remains strictly enforced).
+    """
+    try:
+        from actions import vision_task as vt
+        if vt._active_running():
+            return False
+    except Exception:
+        pass
+    try:
+        if stop_ctrl is None:
+            from core.ultron import stop as stop_mod
+            stop_ctrl = stop_mod.get_stop_controller()
+        if stop_ctrl is None or not stop_ctrl.is_stopped():
+            return False
+        stop_ctrl.reset()
+        return True
+    except Exception:
+        return False
+
+
 def _emit_silent_status(player: Any, mode: str, state: str, detail: str) -> None:
     """Thread-safe silent HUD status + optional log update (NEVER calls request_say/TTS)."""
     msg = str(detail or "")[:120]
@@ -157,6 +181,7 @@ def dispatch(
     player: Any = None,
     redirect: bool = True,
     audit_log: Any = None,
+    stop_ctrl: Any = None,
     fastpath_fn: Optional[Callable[..., Optional[fastpath.FastResult]]] = None,
     run_task_fn: Optional[Callable[..., str]] = None,
 ) -> dict[str, Any]:
@@ -184,6 +209,10 @@ def dispatch(
             return {"handled": True, "tier": "stop", "status": "failed", "detail": str(exc)}
         _emit_silent_status(player, "PILOT", "CANCELLED", "stopped immediately" if stopped else "nothing running")
         return {"handled": True, "tier": "stop", "status": "cancelled", "detail": "stopped"}
+
+    # Brand-new user turn: clear any stale latched stop from a previous aborted
+    # command and re-baseline the cursor position (only when no worker is active).
+    rearm_stop_if_idle(stop_ctrl=stop_ctrl)
 
     # Tier 1: deterministic zero-LLM local intents.
     action = fastpath.match(cleaned)

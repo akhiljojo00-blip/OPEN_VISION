@@ -232,6 +232,45 @@ class TestPilotCoordinator(unittest.TestCase):
         self.assertIsNotNone(p3.matched_fastpath)
         self.assertEqual(p3.matched_fastpath.kind, "scroll")
 
+    def test_latched_mouse_takeover_rearms_for_next_user_command(self) -> None:
+        cursor = {"pos": (100, 100)}
+        stp = stop_mod.StopController(
+            key_down_fn=lambda _vk: False,
+            cursor_pos_fn=lambda: cursor["pos"],
+            release_fn=lambda: [],
+            audit_log=self._aud,
+        )
+        stp.attach()
+        try:
+            # Command 1 cancelled by mouse takeover -> StopController stays latched.
+            stp.trigger("mouse_takeover_1681px", broadcast_arbitrator=False)
+            self.assertTrue(stp.is_stopped())
+            self.assertTrue(screenact.is_halted())
+
+            # Cursor moved before the next command; re-arm must re-baseline to it.
+            cursor["pos"] = (500, 400)
+
+            # Safety check: while an active worker is running, re-arm MUST NOT clear stop.
+            with patch("actions.vision_task._active_running", return_value=True):
+                self.assertFalse(pilot.rearm_stop_if_idle(stop_ctrl=stp))
+                self.assertTrue(stp.is_stopped())
+
+            # Once idle, brand-new command ("Open notepad") re-arms and runs cleanly.
+            player = _DummyPlayer()
+            with patch("actions.vision_task._active_running", return_value=False), \
+                 patch("actions.open_app.open_app", return_value="status=done app=notepad") as mock_open:
+                res = pilot.dispatch("Open notepad", player=player, audit_log=self._aud, stop_ctrl=stp)
+
+            self.assertFalse(stp.is_stopped())
+            self.assertFalse(screenact.is_halted())
+            self.assertEqual(stp._prev_mouse_pos, (500, 400))
+            self.assertEqual(res["tier"], "fastpath")
+            self.assertEqual(res["status"], "success")
+            mock_open.assert_called_once()
+        finally:
+            stp.detach()
+            screenact.set_halt_fn(None)
+
 
 class TestExecutionEngineSpeculativeAndVisionFallback(unittest.TestCase):
     def setUp(self) -> None:

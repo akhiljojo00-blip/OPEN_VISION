@@ -1288,7 +1288,9 @@ class JarvisLive:
                 from core.ultron import pilot as _pilot
                 _pilot.set_pilot_mode(target)
                 _pilot.reset_partial_state()
-                if not target:
+                if target:
+                    _pilot.rearm_stop_if_idle()
+                else:
                     vt = sys.modules.get("actions.vision_task")
                     if vt is not None and hasattr(vt, "cancel_active_router"):
                         vt.cancel_active_router(source)

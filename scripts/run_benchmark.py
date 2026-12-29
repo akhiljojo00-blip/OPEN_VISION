@@ -377,6 +377,7 @@ with tempfile.TemporaryDirectory() as td:
         assert win._pilot_chip.text() == 'PILOT · OFF', win._pilot_chip.text()
         assert 'F6' in win._pilot_chip.toolTip()
         assert 'F6 PILOT' in win._status_strip._right
+        assert 'AI DESKTOP ASSISTANT' in win._sub_lbl.text() and 'UNIFIED' not in win._sub_lbl.text()
         assert win._ultron_workspace._pilot_chk.isChecked() is False
         assert cm.get_pilot_mode() is False
         assert cm.get_ultron_enabled() is False
