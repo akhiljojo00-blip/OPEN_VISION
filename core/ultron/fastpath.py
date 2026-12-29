@@ -36,7 +36,7 @@ _NON_APP_WORDS_RE = re.compile(r"\b(?:tab|tabs|shortcut|icon|screen|in\s+this|in
 
 # Non-close window verbs: phrases containing any of these must NEVER match close/close_tab.
 _NON_CLOSE_GUARD_RE = re.compile(
-    r"\b(?:minimize|minimise|hide|shrink|send\s+to\s+taskbar|maximize|maximise|restore|unminimize|unminimise)\b",
+    r"\b(?:minimize|minimise|hide|shrink|send\s+to\s+taskbar|maximize|maximise|restore|unminimize|unminimise|snap|tile|show\s+desktop)\b",
     re.I,
 )
 
@@ -52,6 +52,12 @@ _WINDOW_TARGET_RE = r"(?P<target>[A-Za-z0-9][A-Za-z0-9 .+\-_]{0,40})"
 # Fixed, unambiguous intents are ordered BEFORE generic `open_app` so they never collide.
 _PATTERNS: list[tuple[str, re.Pattern[str], Callable[[re.Match[str]], dict[str, Any]]]] = [
     # Deterministic Win32 window-state controls (zero LLM, zero caption-button clicking).
+    ("show_desktop", re.compile(r"^(?:show\s+(?:the\s+)?desktop|minimize\s+all(?:\s+windows)?|minimise\s+all(?:\s+windows)?|hide\s+all(?:\s+windows)?)$", re.I),
+     lambda _m: {}),
+    ("snap_left", re.compile(r"^(?:snap|tile|move)(?:\s+(?:the\s+|this\s+)?window)?\s+(?:to\s+(?:the\s+)?)?left$", re.I),
+     lambda _m: {}),
+    ("snap_right", re.compile(r"^(?:snap|tile|move)(?:\s+(?:the\s+|this\s+)?window)?\s+(?:to\s+(?:the\s+)?)?right$", re.I),
+     lambda _m: {}),
     ("minimize_window", re.compile(rf"^(?:minimize|minimise|shrink)(?:\s+{_WINDOW_TARGET_RE})?$", re.I),
      lambda m: {"target": (m.group("target") or "").strip()}),
     ("minimize_window", re.compile(rf"^send\s+(?:(?P<target>[A-Za-z0-9][A-Za-z0-9 .+\-_]{{0,40}})\s+)?to\s+(?:the\s+)?taskbar$", re.I),
@@ -65,7 +71,9 @@ _PATTERNS: list[tuple[str, re.Pattern[str], Callable[[re.Match[str]], dict[str, 
     ("focus_window", re.compile(rf"^(?:switch\s+to|focus(?:\s+on)?|bring\s+up)\s+{_WINDOW_TARGET_RE}$", re.I),
      lambda m: {"target": (m.group("target") or "").strip()}),
 
-    # Fixed tab / site-shortcut / nav commands placed BEFORE open_app so they never collide.
+    # Fixed tab / site-shortcut / URL / nav commands placed BEFORE open_app so they never collide.
+    ("open_url", re.compile(r"^(?:(?:open|go\s+to|visit|navigate\s+to)\s+(?P<url>https?://[^\s<>\"']+)|(?:go\s+to|visit|navigate\s+to)\s+(?P<domain>(?:www\.)?[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?:com|org|net|io|dev|edu|gov|co|in|uk|ai|app)(?:/[^\s<>\"']*)?))$", re.I),
+     lambda m: {"url": (m.group("url") or m.group("domain") or "").strip()}),
     ("open_site", re.compile(r"^(?:open|launch|go\s+to)\s+(?:the\s+)?(?P<site>[A-Za-z][A-Za-z0-9]{0,24})(?:\s+(?:shortcut|site|website|page|tab))?$", re.I),
      lambda m: {"site": m.group("site").strip().lower()}),
     ("next_tab", re.compile(r"^(?:switch\s+to\s+(?:the\s+)?)?next\s+tab$", re.I), lambda _m: {}),
@@ -82,20 +90,35 @@ _PATTERNS: list[tuple[str, re.Pattern[str], Callable[[re.Match[str]], dict[str, 
     ("open_app", re.compile(r"^(?:open|launch|start)\s+(?:the\s+)?(?P<app>[A-Za-z0-9][A-Za-z0-9 .+\-_]{1,40})$", re.I),
      lambda m: {"app_name": m.group("app").strip()}),
 
+    ("scroll_top", re.compile(r"^(?:scroll|go)\s+to\s+(?:the\s+)?top$", re.I), lambda _m: {}),
+    ("scroll_bottom", re.compile(r"^(?:scroll|go)\s+to\s+(?:the\s+)?bottom$", re.I), lambda _m: {}),
     ("scroll", re.compile(r"^scroll\s+(?P<dir>up|down|left|right)(?:\s+(?:by\s+)?(?P<amt>\d+))?$", re.I),
      lambda m: {"direction": m.group("dir").lower(), "amount": max(1, min(20, int(m.group("amt") or 3)))}),
     ("scroll", re.compile(r"^page\s+(?P<dir>up|down)$", re.I),
      lambda m: {"direction": m.group("dir").lower(), "amount": 5}),
 
     ("media_play_pause", re.compile(r"^(?:play|pause|resume|play\s*/?\s*pause)(?:\s+(?:the\s+)?(?:music|video|media))?$", re.I), lambda _m: {}),
+    ("media_stop", re.compile(r"^stop\s+(?:the\s+)?(?:music|video|media)$", re.I), lambda _m: {}),
     ("media_next", re.compile(r"^(?:next\s+(?:song|track)|skip(?:\s+(?:this\s+)?(?:song|track))?)$", re.I), lambda _m: {}),
     ("media_prev", re.compile(r"^(?:previous|prev)\s+(?:song|track)$", re.I), lambda _m: {}),
+    ("volume_toggle_mute", re.compile(r"^toggle\s+mute$", re.I), lambda _m: {}),
     ("volume_mute", re.compile(r"^mute(?:\s+(?:the\s+)?(?:volume|audio|sound))?$", re.I), lambda _m: {}),
     ("volume_unmute", re.compile(r"^unmute(?:\s+(?:the\s+)?(?:volume|audio|sound))?$", re.I), lambda _m: {}),
-    ("volume_up", re.compile(r"^(?:volume\s+up|turn\s+(?:the\s+)?volume\s+up)$", re.I), lambda _m: {}),
-    ("volume_down", re.compile(r"^(?:volume\s+down|turn\s+(?:the\s+)?volume\s+down)$", re.I), lambda _m: {}),
+    ("volume_up", re.compile(r"^(?:volume\s+up|turn\s+(?:the\s+)?volume\s+up|increase\s+(?:the\s+)?volume|louder)$", re.I), lambda _m: {}),
+    ("volume_down", re.compile(r"^(?:volume\s+down|turn\s+(?:the\s+)?volume\s+down|decrease\s+(?:the\s+)?volume|quieter)$", re.I), lambda _m: {}),
     ("volume_set", re.compile(r"^(?:set\s+)?volume\s+(?:to\s+)?(?P<val>\d{1,3})\s*%?$", re.I),
      lambda m: {"level": max(0, min(100, int(m.group("val"))))}),
+
+    # Brightness, system controls, and zero-LLM local status readouts
+    ("brightness_up", re.compile(r"^(?:brightness\s+up|increase\s+(?:the\s+)?brightness|turn\s+(?:the\s+)?brightness\s+up|brighter)$", re.I), lambda _m: {}),
+    ("brightness_down", re.compile(r"^(?:brightness\s+down|decrease\s+(?:the\s+)?brightness|turn\s+(?:the\s+)?brightness\s+down|dim(?:\s+(?:the\s+)?screen)?|dimmer)$", re.I), lambda _m: {}),
+    ("brightness_set", re.compile(r"^(?:set\s+)?brightness\s+(?:to\s+)?(?P<val>\d{1,3})\s*%?$", re.I),
+     lambda m: {"level": max(0, min(100, int(m.group("val"))))}),
+    ("lock_screen", re.compile(r"^lock(?:\s+(?:the\s+|my\s+)?(?:screen|pc|computer|laptop))?$", re.I), lambda _m: {}),
+    ("screenshot", re.compile(r"^(?:take\s+(?:a\s+)?screenshot|capture\s+(?:the\s+)?screen|screenshot)$", re.I), lambda _m: {}),
+    ("time_now", re.compile(r"^(?:what(?:'s|\s+is)\s+(?:the\s+)?(?:current\s+)?time|what\s+time\s+is\s+it|current\s+time|time(?:\s+now)?)$", re.I), lambda _m: {}),
+    ("date_today", re.compile(r"^(?:what(?:'s|\s+is)\s+(?:the\s+|today'?s\s+)?date|what\s+day\s+is\s+it|today'?s\s+date|date)$", re.I), lambda _m: {}),
+    ("system_status", re.compile(r"^(?:system\s+status|cpu\s+usage|ram\s+usage|memory\s+usage|battery(?:\s+(?:status|level|percent(?:age)?))?)$", re.I), lambda _m: {}),
 ]
 
 
@@ -184,7 +207,15 @@ def match(text: str) -> Optional[FastAction]:
         if has_non_close_hint and kind in ("close_tab", "close_named_tab", "close_window"):
             continue
         args = extractor(m)
-        if kind == "open_site":
+        if kind == "open_url":
+            raw_url = str(args.get("url", "") or "").strip()
+            if not raw_url.lower().startswith(("http://", "https://")):
+                raw_url = f"https://{raw_url}"
+            from core.ultron import window_ctrl
+            if not window_ctrl._safe_http_url(raw_url):
+                return None
+            args["url"] = raw_url
+        elif kind == "open_site":
             from core.ultron import window_ctrl
             site = str(args.get("site", "") or "").lower()
             if site not in window_ctrl.SITE_URLS:
@@ -303,6 +334,15 @@ def execute(
             return _finish(True, False, "input lease unavailable", outcome="blocked", level="standard")
         try:
             k = action.kind
+            if k == "open_url":
+                from core.ultron import window_ctrl
+                wres = window_ctrl.open_url_in_chrome(str(action.args.get("url", "") or ""))
+                return _finish(
+                    True, bool(wres.ok),
+                    wres.detail or wres.error,
+                    outcome=("success" if wres.ok else "failed"),
+                )
+
             if k == "open_site":
                 from core.ultron import window_ctrl
                 wres = window_ctrl.open_url_in_chrome(
@@ -365,15 +405,67 @@ def execute(
                 st = "success" if ok else ("cancelled" if screenact.is_halted() else "failed")
                 return _finish(True, ok, detail, outcome=st)
 
+            if k == "scroll_top":
+                ok, detail = _exec_shortcut("ctrl+home")
+                return _finish(True, ok, detail, outcome=("success" if ok else "failed"))
+
+            if k == "scroll_bottom":
+                ok, detail = _exec_shortcut("ctrl+end")
+                return _finish(True, ok, detail, outcome=("success" if ok else "failed"))
+
+            if k == "time_now":
+                from datetime import datetime
+                return _finish(True, True, f"time is {datetime.now().strftime('%H:%M:%S')}")
+
+            if k == "date_today":
+                from datetime import datetime
+                return _finish(True, True, f"today is {datetime.now().strftime('%A, %d %B %Y')}")
+
+            if k == "system_status":
+                import psutil
+                from actions.system_monitor import get_system_status
+                st = get_system_status()
+                parts = [f"CPU {st['cpu_percent']}%", f"RAM {st['ram_percent']}% ({st['ram_used_gb']}/{st['ram_total_gb']} GB)"]
+                try:
+                    batt = psutil.sensors_battery()
+                    if batt is not None:
+                        plug = "charging" if batt.power_plugged else "on battery"
+                        parts.append(f"Battery {round(batt.percent)}% ({plug})")
+                except Exception:
+                    pass
+                return _finish(True, True, ", ".join(parts))
+
+            if k == "screenshot":
+                from core.ultron import perception
+                if perception.focused_password_field():
+                    return _finish(
+                        True, False,
+                        "blocked screenshot: password/secret field is currently focused",
+                        outcome="blocked", level="firm",
+                    )
+                from actions.computer_control import computer_control
+                out = computer_control({"action": "screenshot"})
+                ok = not str(out).startswith("status=failed")
+                return _finish(True, ok, str(out))
+
             settings_map = {
+                "snap_left": ("snap_left", ()),
+                "snap_right": ("snap_right", ()),
+                "show_desktop": ("show_desktop", ()),
+                "lock_screen": ("lock_screen", ()),
                 "media_play_pause": ("media_play_pause", ()),
+                "media_stop": ("media_stop", ()),
                 "media_next": ("media_next", ()),
                 "media_prev": ("media_previous", ()),
+                "volume_toggle_mute": ("volume_toggle_mute", ()),
                 "volume_mute": ("volume_mute", ()),
                 "volume_unmute": ("volume_unmute", ()),
                 "volume_up": ("volume_up", ()),
                 "volume_down": ("volume_down", ()),
                 "volume_set": ("volume_set", (action.args["level"],)),
+                "brightness_up": ("brightness_up", ()),
+                "brightness_down": ("brightness_down", ()),
+                "brightness_set": ("brightness_set", (action.args["level"],)),
             }
             if k in settings_map:
                 fn_name, fn_args = settings_map[k]

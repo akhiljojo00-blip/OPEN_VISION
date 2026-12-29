@@ -87,6 +87,30 @@ class Snapshot:
     total_ms: float = 0.0
     uia_timed_out: bool = False
     reused_frame: bool = False
+    privacy_blocked: bool = False
+
+
+def focused_password_field(view: Optional[screenview.View] = None) -> bool:
+    """True when an OS-flagged password/secret field currently has keyboard focus.
+
+    Checks the supplied UIA View first (free), then falls back to UIA
+    GetFocusedElement() on Windows. Never raises (returns False on error).
+    """
+    if view is not None:
+        for el in getattr(view, "elements", None) or ():
+            if getattr(el, "focused", False) and getattr(el, "protected", False):
+                return True
+    if not _IS_WINDOWS:
+        return False
+    try:
+        from pywinauto.uia_defines import IUIA
+        iu = IUIA().iuia
+        focused = iu.GetFocusedElement()
+        if focused and bool(getattr(focused, "CurrentIsPassword", False)):
+            return True
+    except Exception:
+        pass
+    return False
 
 
 def _now_ms() -> float:
@@ -531,6 +555,14 @@ class Snapshotter:
             cap_ms = round((time.perf_counter() - tc) * 1000.0, 2)
 
         uia_th.join(timeout=uia_timeout_s + 0.1)
+        # Privacy guard: never retain or expose screenshots while a password field is focused.
+        priv_blocked = False
+        if focused_password_field(uia_box["view"]):
+            priv_blocked = True
+            image = None
+            thumb = None
+            reuse = False
+
         total_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         snap = Snapshot(
             at_ms=self._clock_ms(),
@@ -548,6 +580,7 @@ class Snapshotter:
             total_ms=total_ms,
             uia_timed_out=uia_box["timed_out"],
             reused_frame=reuse,
+            privacy_blocked=priv_blocked,
         )
         if image is not None:
             self._last_frame = snap

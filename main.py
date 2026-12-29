@@ -2239,15 +2239,30 @@ class JarvisLive:
                                 self._keep_task(asyncio.create_task(_cam_close()))
 
                     if response.tool_call:
-                        fn_responses = []
-                        for fc in response.tool_call.function_calls:
-                            print(f"[JARVIS] 📞 {fc.name}")
-                            fr = await self._execute_tool(fc)
-                            fn_responses.append(fr)
-                        await self.session.send_tool_response(
-                            function_responses=fn_responses
-                        )
-                        await self._flush_pending_vision()
+                        if self._pilot_mode_active():
+                            # Prevent duplicate/conflicting execution between Gemini Live
+                            # and Pilot Mode: Pilot owns dispatch while pilot_mode=True.
+                            fn_responses = [
+                                types.FunctionResponse(
+                                    id=fc.id,
+                                    name=fc.name,
+                                    response={"result": "skipped: handled by active Pilot Mode", "silent": True},
+                                )
+                                for fc in response.tool_call.function_calls
+                            ]
+                            await self.session.send_tool_response(
+                                function_responses=fn_responses
+                            )
+                        else:
+                            fn_responses = []
+                            for fc in response.tool_call.function_calls:
+                                print(f"[JARVIS] 📞 {fc.name}")
+                                fr = await self._execute_tool(fc)
+                                fn_responses.append(fr)
+                            await self.session.send_tool_response(
+                                function_responses=fn_responses
+                            )
+                            await self._flush_pending_vision()
         except Exception as e:
             print(f"[JARVIS] ❌ Recv: {e}")
             traceback.print_exc()
@@ -2886,6 +2901,11 @@ class JarvisLive:
         )
         self.ui.on_ultron_stop = self._on_ultron_stop
         set_trim_notifier(self.ui.write_log)
+        try:
+            from core import screenact as _screenact
+            _screenact.set_highlight_fn(self.ui.show_target_highlight)
+        except Exception:
+            pass
 
         # Tell the device picker the exact rates the streams open at, from the
         # constants that actually open them — so it can never list a device that
