@@ -4,7 +4,7 @@ Runs 5 automated gates against isolated temp config and temp AuditLog files
 (never mutates config/api_keys.json or memory/ultron_audit.db):
   1. Compile Gate            (py_compile across project Python files)
   2. Regression Suite Gate   (test_pilot_mode, test_window_precision, test_browser_precision, test_ultron_*)
-  3. Intent-Routing Matrix   (>= 40 realistic voice phrases, >= 95% exact, 0% critical misroutes, median < 50 ms)
+  3. Intent-Routing Matrix   (>= 100 realistic voice phrases, >= 98% exact, 0% critical misroutes, median < 50 ms)
   4. Headless Qt Smoke Gate  (QT_QPA_PLATFORM=offscreen MainWindow + UltronWorkspace sync)
   5. Safety & Defaults Gate  (temp-config defaults + static scan of automation paths)
 
@@ -75,6 +75,7 @@ def gate_regression_suite() -> tuple[bool, str]:
         f.stem for f in (ROOT / "tests").glob("test_ultron_*.py")
     )
     modules = [
+        "tests.test_capability_closure",
         "tests.test_pilot_mode",
         "tests.test_window_precision",
         "tests.test_browser_precision",
@@ -175,30 +176,92 @@ def gate_intent_matrix() -> tuple[bool, str]:
         ("open Spotify", "open_app", "Spotify", "fastpath"),
         ("open WhatsApp", "open_app", "WhatsApp", "fastpath"),
         ("open Notepad", "open_app", "Notepad", "fastpath"),
-        # Basic desktop controls
+        ("open Calculator", "open_app", "Calculator", "fastpath"),
+        ("launch Chrome", "open_app", "Chrome", "fastpath"),
+        ("start PowerShell", "open_app", "PowerShell", "fastpath"),
+        # Window snap & show desktop (Tier 1)
+        ("show desktop", "show_desktop", None, "fastpath"),
+        ("show the desktop", "show_desktop", None, "fastpath"),
+        ("minimize all", "show_desktop", None, "fastpath"),
+        ("minimize all windows", "show_desktop", None, "fastpath"),
+        ("hide all windows", "show_desktop", None, "fastpath"),
+        ("snap left", "snap_left", None, "fastpath"),
+        ("snap window left", "snap_left", None, "fastpath"),
+        ("tile left", "snap_left", None, "fastpath"),
+        ("snap right", "snap_right", None, "fastpath"),
+        ("move window to the right", "snap_right", None, "fastpath"),
+        ("tile right", "snap_right", None, "fastpath"),
+        # Open URL / domains in existing Chrome (explicit scheme or go to/visit; bare "open github.com" stays rejected per test_ultron_fastpath)
+        ("open github.com", None, None, "fastpath"),
+        ("go to github.com", "open_url", None, "fastpath"),
+        ("go to stackoverflow.com", "open_url", None, "fastpath"),
+        ("open https://example.com", "open_url", None, "fastpath"),
+        ("visit reddit.com", "open_url", None, "fastpath"),
+        # Scroll extremes & basic desktop controls
+        ("scroll to top", "scroll_top", None, "fastpath"),
+        ("go to the top", "scroll_top", None, "fastpath"),
+        ("scroll to the bottom", "scroll_bottom", None, "fastpath"),
+        ("go to bottom", "scroll_bottom", None, "fastpath"),
         ("scroll down", "scroll", None, "fastpath"),
         ("scroll up 5", "scroll", None, "fastpath"),
+        ("page down", "scroll", None, "fastpath"),
+        ("page up", "scroll", None, "fastpath"),
+        # Volume, brightness, media, lock, screenshot, time/date/status
         ("volume up", "volume_up", None, "fastpath"),
+        ("increase the volume", "volume_up", None, "fastpath"),
+        ("louder", "volume_up", None, "fastpath"),
+        ("volume down", "volume_down", None, "fastpath"),
+        ("decrease volume", "volume_down", None, "fastpath"),
+        ("quieter", "volume_down", None, "fastpath"),
         ("mute", "volume_mute", None, "fastpath"),
+        ("unmute", "volume_unmute", None, "fastpath"),
+        ("toggle mute", "volume_toggle_mute", None, "fastpath"),
         ("set volume to 40", "volume_set", None, "fastpath"),
+        ("volume 75%", "volume_set", None, "fastpath"),
+        ("brightness up", "brightness_up", None, "fastpath"),
+        ("brighter", "brightness_up", None, "fastpath"),
+        ("brightness down", "brightness_down", None, "fastpath"),
+        ("dim the screen", "brightness_down", None, "fastpath"),
+        ("set brightness to 60%", "brightness_set", None, "fastpath"),
         ("pause music", "media_play_pause", None, "fastpath"),
+        ("resume", "media_play_pause", None, "fastpath"),
+        ("stop music", "media_stop", None, "fastpath"),
         ("next song", "media_next", None, "fastpath"),
-        # Negative / compound / STT mishear / non-window guards
+        ("previous track", "media_prev", None, "fastpath"),
+        ("lock screen", "lock_screen", None, "fastpath"),
+        ("lock my laptop", "lock_screen", None, "fastpath"),
+        ("take a screenshot", "screenshot", None, "fastpath"),
+        ("screenshot", "screenshot", None, "fastpath"),
+        ("what time is it", "time_now", None, "fastpath"),
+        ("current time", "time_now", None, "fastpath"),
+        ("what is the date", "date_today", None, "fastpath"),
+        ("today's date", "date_today", None, "fastpath"),
+        ("battery level", "system_status", None, "fastpath"),
+        ("cpu usage", "system_status", None, "fastpath"),
+        ("ram usage", "system_status", None, "fastpath"),
+        ("system status", "system_status", None, "fastpath"),
+        # Negative / compound / STT mishear / adversarial safety guards
         ("open a new tab in this Chrome screen", None, None, "fastpath"),
         ("hide my password", None, None, "fastpath"),
         ("hide the sidebar", None, None, "fastpath"),
+        ("hide notifications", None, None, "fastpath"),
         ("minimize powershell and close tab", None, None, "fastpath"),
         ("close the tab and minimize", None, None, "fastpath"),
+        ("close chrome and open edge", None, None, "fastpath"),
         ("focus window", None, None, "fastpath"),
         ("maximus notepad", None, None, "fastpath"),
         ("minimize the bookshelf", "minimize_window", "bookshelf", "honest_miss"),
+        ("tell me about the weather tomorrow", None, None, "fastpath"),
         # Pilot Mode deterministic voice toggles
         ("pilot mode on", None, None, "pilot_on"),
         ("enable pilot mode", None, None, "pilot_on"),
+        ("turn on pilot mode", None, None, "pilot_on"),
         ("pilot mode off", None, None, "pilot_off"),
+        ("disable pilot mode", None, None, "pilot_off"),
         ("normal mode", None, None, "pilot_off"),
         ("tell me about the pilot episode", None, None, "pilot_noop"),
         ("is this normal behavior", None, None, "pilot_noop"),
+        ("turn on pilot mode later", None, None, "pilot_noop"),
     ]
 
     # Pre-warm regex/import path once before timing.
@@ -287,7 +350,7 @@ def gate_intent_matrix() -> tuple[bool, str]:
     total = len(cases)
     accuracy = (exact_hits / total) * 100.0 if total else 0.0
     median_ms = statistics.median(timings_ms) if timings_ms else 999.0
-    ok = (accuracy >= 95.0 and len(critical_misroutes) == 0 and median_ms < 50.0)
+    ok = (total >= 100 and accuracy >= 98.0 and len(critical_misroutes) == 0 and median_ms < 50.0)
     detail = f"{exact_hits}/{total} exact ({accuracy:.1f}%), critical_misroutes={len(critical_misroutes)}, median={median_ms:.3f} ms"
     if critical_misroutes:
         detail += " | CRITICAL: " + "; ".join(critical_misroutes[:3])
@@ -334,6 +397,11 @@ with tempfile.TemporaryDirectory() as td:
         win._pilot_mode_sig.emit(False); app.processEvents()
         assert win._pilot_chip.text() == 'PILOT · OFF'
         assert win._ultron_workspace._pilot_chk.isChecked() is False
+
+        # Verify click-through TargetHighlightOverlay signal path renders cleanly.
+        win._highlight_sig.emit(100, 100, 80, 30, 'Save'); app.processEvents()
+        assert win._target_highlight is not None and win._target_highlight.isVisible()
+        win._target_highlight.hide()
         win.close()
 print('QT_SMOKE_PASS')
 """.replace("%ROOT%", str(ROOT))
