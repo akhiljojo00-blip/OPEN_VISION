@@ -1,0 +1,25 @@
+# VISION — Phase 6B Findings Closure Register
+
+**Summary:** Of **18** Phase 6A findings: **14 CLOSED**, **1 PARTIALLY RESOLVED / DOCUMENTED** (`F6A-15` — `.gitignore` updated, `LICENSE` intentionally untouched to preserve legal terms), **1 OPEN / DEFERRED** (`F6A-17` — external supply-chain advisory scan requires `uv`/auth `gh`/network), **1 OPEN / BLOCKING AUTONOMY** (`F6A-18` — physical hardware checks & live cloud benchmarks), **1 BENIGN / N/A** (`F6A-16` — pinned TLS by design). **New finding logged:** `F6B-NEW-01` (LOW).
+
+| ID | Orig Sev | Status | Files Modified | Regression Test | Result | Remaining Risk |
+|---|---|---|---|---|---|---|
+| `F6A-01` | HIGH | **CLOSED** | `core/ultron/stop.py` (`acquire_watcher`/`release_watcher`); `core/ultron/loop.py` (`run()` `try/finally`) | `test_f6a01_watcher_starts_and_stops_with_refcount` | PASS | Physical hotkey verification pending (`F6A-18`) |
+| `F6A-02` | HIGH | **CLOSED** | `core/ultron/loop.py` (`redirect()` waits on `_active_done_ev`, per-run `run_cancel`) | `test_f6a02_redirect_prevents_old_run_actions_after_redirect` | PASS | None for single-engine runs |
+| `F6A-03` | HIGH | **CLOSED** | `actions/computer_control.py` (`_cc_safety_gate`, `_cc_audit`, removed raw `params` print, checked `screen_click`) | `test_f6a03_computer_control_gates_risky_hotkey_and_audits` | PASS | Live desktop testing pending |
+| `F6A-04` | HIGH | **CLOSED** | `core/ultron/router.py` (`_Generation.add_abort`, `stream_async_provider`, `stream.close`) | `test_f6a04_real_async_provider_stream_cancellation` | PASS (`<1 ms`) | Third-party SDK `generate_content_stream.close()` behavior varies by network layer |
+| `F6A-05` | HIGH | **CLOSED** | `providers/llm_openai.py` (`nvidia`/`huggingface` presets + SSE `usage`); `core/ultron/model_select.py` | `test_f6a05_five_providers_and_model_selection` | PASS (offline) | Live API keys & benchmarks pending (`F6A-18`) |
+| `F6A-06` | MEDIUM | **CLOSED** | `core/ultron/loop.py` (shared `_process_command()` for `feed()` & `finish()`) | `test_f6a06_trailing_eof_command_verified_and_audited` | PASS | None |
+| `F6A-07` | MEDIUM | **CLOSED** | `core/ultron/loop.py` (`type ... submit` calls `confirm.request()` + revalidates `hwnd` + checks `press().ok`) | `test_f6a07_type_submit_outbound_requests_confirmation` | PASS | Live HUD button test pending (`F6A-18`) |
+| `F6A-08` | MEDIUM | **CLOSED** | `core/ultron/loop.py` (`_build_mark_map_on_demand` wired lazily in `point`) | `test_ultron_vision_fallback` + `test_f6a09` | PASS | Live OCR candidate quality untested on real apps |
+| `F6A-09` | MEDIUM | **CLOSED** | `core/ultron/loop.py` (`_target_identities()` verb-independent keys) | `test_f6a09_blocked_target_persists_across_verbs` | PASS | Synonyms (e.g. completely different phrasing for same button) rely on `eid`/`pos` |
+| `F6A-10` | MEDIUM | **CLOSED** | `core/confirm.py` (FIFO `_queue`, `request_id`, `cancel_request`, `clear_all`, `queued_count`) | `test_f6a10_confirm_fifo_queue_never_drops_requests` | PASS | Live HUD queue UX check pending |
+| `F6A-11` | MEDIUM | **CLOSED** | `core/ultron/loop.py` (`verify.detect_window_change` + `verify.detect_new_dialogs` on re-observe) | `test_f6a11_detects_new_dialog_and_window_change` | PASS | Heuristics may need tuning on multi-pane apps |
+| `F6A-12` | MEDIUM | **CLOSED** | `core/screenact.py` (`_move_to`, `hover`, `focus_app` halt checks) | `test_f6a12_screenact_focus_and_hover_halt` | PASS | Physical drag/hover stop test pending |
+| `F6A-13` | LOW | **CLOSED** | `core/ultron/loop.py` (`_build_untrusted_context()` runs `safety.redact()` on all fields) | `test_f6a13_untrusted_context_redacts_secrets` | PASS | Regex redaction cannot catch arbitrary unlabeled personal text |
+| `F6A-14` | LOW | **CLOSED** | `core/ultron/fastpath.py` (single `_record_audit`); `loop.py` delegates audit to `fastpath.execute` | `test_f6a14_fastpath_single_audit_entry` | PASS | None |
+| `F6A-15` | LOW | **PARTIAL (Safe)** | `.gitignore` (`*.bak` added); `.bak` files & `LICENSE` intentionally untouched | Hash verification | PASS | `LICENSE` header still says `MARK 56 — JARVIS` (deliberately not altered to preserve legal text) |
+| `F6A-16` | INFO | **N/A (Benign)** | `core/cloud.py` (unchanged) | Existing TLS design review | Verified | Pinned SHA-256 fingerprint TLS by design |
+| `F6A-17` | INFO | **OPEN (External)** | Unchanged (`requirements.txt`) | None (`uv` absent, `gh` unauth) | NOT RUN | Run `collect.py` once `uv` + `gh auth` available |
+| `F6A-18` | INFO | **OPEN (Hardware)** | `manual_hardware_verified` remains `False` | Pending human execution | NOT RUN | Blocks `manual_hardware_verified=True` |
+| **`F6B-NEW-01`** | **LOW** | **OPEN (New)** | `providers/_tests.py:988` (existing test) | Observed via baseline SHA-256 diff | Verified | `providers._tests` re-saved `config/api_keys.json` via DPAPI (fresh salt changed hash; all 13 keys, `has_gemini_key=True`, `len=53`, `engine_mode=gemini` intact). Consider isolating `CONFIG_FILE` in `providers._tests.py` in a future cleanup. |
