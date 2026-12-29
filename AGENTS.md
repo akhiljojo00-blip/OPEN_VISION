@@ -132,3 +132,29 @@ a small built-in fallback — instead of crashing.
   confirmation, audit, and cancellation architecture. Never introduce a
   parallel execution engine or independent confirmation mechanism without an
   explicitly reviewed architectural decision.
+
+## Window, Browser & Git Hygiene
+
+- On Windows, default `python` on `PATH` may point to MSYS2 Python without project
+  dependencies (`numpy`, `PyQt6`, `google-genai`). Run tests and benchmarks with
+  the project interpreter (e.g. Python 3.13 at
+  `C:\Users\akhil\AppData\Local\Programs\Python\Python313\python.exe`).
+- Never put inline `# comments` on `.gitignore` pattern lines — Git treats
+  trailing text on the same line as part of the filename, which silently breaks
+  ignoring `config/api_keys.json`. Always verify with
+  `git check-ignore -v config/api_keys.json memory/ultron_audit.db` before
+  committing.
+- `core.appidentity.fold()` removes all whitespace and punctuation. Strip filler
+  words (`the`, `window`, `app`) and run word-boundary regexes on
+  whitespace-preserving text *before* compacting with `fold()`.
+- Single-tab-close goals must hard-block `close_app`, `close_window`, `Alt+F4`,
+  `Ctrl+Shift+W`, `Ctrl+Q`, `Ctrl+Shift+Q`, and window caption `Close (X)`
+  buttons; verify the active tab title matches the target before sending `Ctrl+W`.
+- When opening URLs or web-site shortcuts while `chrome.exe` is running, switch
+  to an existing matching tab or invoke `chrome.exe <url>` directly — never fall
+  back to `os.startfile()` / `webbrowser.open()` (Edge) or pass `--new-window`.
+- In tests touching `StopController`, inject fake `key_down_fn` and
+  `cursor_pos_fn`, and clean up with `detach()`, `screenact.set_halt_fn(None)`,
+  and `confirm.bind(None, None, None)` in `tearDown()`.
+- Run `scripts/run_benchmark.py` as the single-exit acceptance gate before
+  claiming automation, fastpath, Pilot Mode, or safety work is complete.
