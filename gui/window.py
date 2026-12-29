@@ -127,6 +127,7 @@ class MainWindow(QMainWindow):
     _ultron_status_sig = pyqtSignal(str, str, str)  # (mode, state, detail) — thread-safe ULTRON pill
     _workspace_mode_sig = pyqtSignal(int)           # 0 = JARVIS, 1 = ULTRON (non-destructive switch)
     _pilot_mode_sig = pyqtSignal(bool)              # thread-safe Pilot Mode pill + checkbox sync
+    _highlight_sig = pyqtSignal(int, int, int, int, str)  # click-through target rect highlight
 
     def __init__(self, face_path: str):
         super().__init__()
@@ -461,6 +462,8 @@ class MainWindow(QMainWindow):
         self._ultron_status_sig.connect(self._update_ultron_status)
         self._workspace_mode_sig.connect(self._set_workspace_mode)
         self._pilot_mode_sig.connect(self._apply_pilot_mode_ui)
+        self._highlight_sig.connect(self._show_target_highlight)
+        self._target_highlight = None
         self.on_ultron_stop = None
         self._ui_ref = None
         self._aircontrol_overlay = None
@@ -3140,6 +3143,18 @@ class MainWindow(QMainWindow):
         ws = getattr(self, "_ultron_workspace", None)
         if ws is not None and hasattr(ws, "sync_pilot_checkbox"):
             ws.sync_pilot_checkbox(val)
+
+    def _show_target_highlight(self, x: int, y: int, w: int, h: int, label: str = "") -> None:
+        """Qt-thread slot showing a brief click-through Skydive highlight rect."""
+        try:
+            ov = self._target_highlight
+            if ov is None:
+                from gui.overlays import TargetHighlightOverlay
+                ov = TargetHighlightOverlay()
+                self._target_highlight = ov
+            ov.show_rect(int(x), int(y), int(w), int(h), str(label or ""))
+        except Exception:
+            pass
 
     def _on_workspace_pilot_changed(self, enabled: bool) -> None:
         val = bool(enabled)

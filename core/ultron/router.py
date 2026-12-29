@@ -133,6 +133,28 @@ def _apply_usage(metrics: RouteMetrics, usage: Any) -> None:
         metrics.total_tokens = metrics.input_tokens + metrics.output_tokens
 
 
+OLLAMA_LOCAL_BASE = "http://127.0.0.1:11434"
+OLLAMA_PREFIX = "ollama_local:"
+
+
+def probe_local_ollama(base_url: str = OLLAMA_LOCAL_BASE, timeout_s: float = 0.25) -> Optional[str]:
+    """Return the first installed local Ollama model name if the daemon responds, else None."""
+    try:
+        import httpx
+        with httpx.Client(timeout=max(0.05, float(timeout_s)), trust_env=False) as cl:
+            resp = cl.get(f"{base_url.rstrip('/')}/api/tags")
+            if resp.status_code != 200:
+                return None
+            models = (resp.json() or {}).get("models") or []
+            for m in models:
+                name = str((m or {}).get("name") or "").strip()
+                if name:
+                    return name
+    except Exception:
+        return None
+    return None
+
+
 class ModelRouter:
     """Thread-safe streaming router over Mark LVII's existing Gemini/provider ladders."""
 
@@ -148,6 +170,8 @@ class ModelRouter:
         fallback_policy: Optional[dict[str, Any]] = None,
         budget_fn: Optional[Callable[[], dict[str, Any]]] = None,
         key_fn: Optional[Callable[[dict[str, Any]], str]] = None,
+        allow_local_ollama: Optional[bool] = None,
+        ollama_probe_fn: Optional[Callable[[], Optional[str]]] = None,
     ) -> None:
         self.preferred_model = str(preferred_model or "").strip()
         self.timeout_ms = max(gemini.MIN_TIMEOUT_MS, int(timeout_ms))
@@ -158,6 +182,8 @@ class ModelRouter:
         self._fallback_policy = fallback_policy
         self._budget_fn = budget_fn
         self._key_fn = key_fn
+        self._allow_local_ollama = allow_local_ollama
+        self._ollama_probe_fn = ollama_probe_fn
         self._lock = threading.Lock()
         self._gen_seq = 0
         self._active: Optional[_Generation] = None
@@ -176,9 +202,15 @@ class ModelRouter:
         else:
             return {"allow_jarvis_key": True, "allow_live_tail": True, "allowed_providers": None}
         provs = pol.get("allowed_providers")
+        allow_ollama = (
+            bool(self._allow_local_ollama)
+            if self._allow_local_ollama is not None
+            else bool(pol.get("allow_local_ollama", False))
+        )
         return {
             "allow_jarvis_key": bool(pol.get("allow_jarvis_key", False)),
             "allow_live_tail": bool(pol.get("allow_live_tail", False)),
+            "allow_local_ollama": allow_ollama,
             "allowed_providers": [str(p).strip() for p in provs if str(p).strip()]
             if isinstance(provs, (list, tuple, set)) else [],
         }
@@ -500,6 +532,46 @@ class ModelRouter:
         )
         yield from self.stream_async_provider(llm, messages, gen, metrics, temperature=0.1)
 
+    def _stream_ollama_local(
+        self,
+        model_name: str,
+        system: str,
+        prompt: Any,
+        gen: _Generation,
+        metrics: RouteMetrics,
+    ) -> Iterator[str]:
+        import httpx
+        import json as _json
+
+        text_prompt = prompt if isinstance(prompt, str) else " ".join(
+            str(p) for p in prompt if isinstance(p, str)
+        )
+        msgs = []
+        if system:
+            msgs.append({"role": "system", "content": system})
+        msgs.append({"role": "user", "content": text_prompt})
+
+        payload = {"model": model_name, "messages": msgs, "stream": True}
+        with httpx.Client(timeout=max(5.0, self.timeout_ms / 1000.0), trust_env=False) as cl:
+            with cl.stream("POST", f"{OLLAMA_LOCAL_BASE}/api/chat", json=payload) as resp:
+                gen.add_abort(resp.close)
+                if resp.status_code >= 400:
+                    raise RuntimeError(f"ollama HTTP {resp.status_code}")
+                for line in resp.iter_lines():
+                    if gen.cancel_event.is_set():
+                        return
+                    if not line:
+                        continue
+                    try:
+                        obj = _json.loads(line)
+                    except Exception:
+                        continue
+                    chunk = str((obj.get("message") or {}).get("content") or "")
+                    if chunk:
+                        yield chunk
+                    if obj.get("done"):
+                        return
+
     def _stream_live_tail(
         self,
         system: str,
@@ -676,6 +748,35 @@ class ModelRouter:
                         return
 
             metrics.error = last_err or "all rungs failed"
+            # Free local Ollama fallback (only when explicitly enabled & daemon responds).
+            if not _is_cancelled() and policy.get("allow_local_ollama"):
+                probe = self._ollama_probe_fn or probe_local_ollama
+                local_model = probe()
+                if local_model:
+                    metrics.model = f"{OLLAMA_PREFIX}{local_model}"
+                    metrics.provider = "ollama_local"
+                    metrics.fallback_used = True
+                    metrics.fallback_count += 1
+                    metrics.routing_reason = "ollama_local_fallback"
+                    self.last_metrics = metrics
+                    emitted_local = False
+                    try:
+                        for piece in self._stream_ollama_local(local_model, system, prompt, gen, metrics):
+                            if _is_cancelled():
+                                metrics.cancelled = True
+                                return
+                            if piece:
+                                if not emitted_local:
+                                    emitted_local = True
+                                    metrics.ttft_ms = round((time.perf_counter() - t0) * 1000.0, 3)
+                                metrics.chunks += 1
+                                metrics.chars += len(piece)
+                                yield piece
+                        if emitted_local:
+                            metrics.error = ""
+                            return
+                    except Exception as o_exc:
+                        metrics.error = f"{metrics.error} | ollama: {type(o_exc).__name__}: {str(o_exc)[:80]}"
         finally:
             metrics.total_ms = round((time.perf_counter() - t0) * 1000.0, 3)
             self.last_metrics = metrics

@@ -400,6 +400,10 @@ class JarvisUI:
         """Thread-safe: sync the Pilot Mode header pill and workspace checkbox."""
         self._win._pilot_mode_sig.emit(bool(enabled))
 
+    def show_target_highlight(self, x: int, y: int, w: int, h: int, label: str = "") -> None:
+        """Thread-safe: flash a click-through highlight rectangle around a target rect."""
+        self._win._highlight_sig.emit(int(x), int(y), int(w), int(h), str(label or "")[:36])
+
     @property
     def assistant_name(self) -> str:
         return self._win._assistant_name

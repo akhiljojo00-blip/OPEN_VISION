@@ -163,7 +163,8 @@ class PipelineEngine:
         # on, so push-to-talk keeps behaving exactly as it does today.
         self.auto_turn = False
         self._on_turn_end = None          # set by main.py: what to do on a flush
-        self.on_partial = None            # optional no-op seam for future streaming STT
+        self.on_partial = None            # optional callback(text) for streaming STT partials
+        self.stream_stt = None            # optional providers.stt_local_stream.LocalStreamSTT
         self._vad_floor = _VAD_ABSOLUTE_MIN
         self._vad_speech_ms = 0.0
         self._vad_quiet_ms = 0.0
@@ -257,9 +258,14 @@ class PipelineEngine:
             return
         self._mic.append(data)
         self._mic_bytes += len(data)
-        # Future streaming STT seam: batch STT emits no partials during speech.
-        if self.on_partial is not None:
-            pass
+        # Optional local streaming STT seam (zero effect when stream_stt is None).
+        if self.stream_stt is not None:
+            try:
+                text, is_final = self.stream_stt.feed(data)
+                if text and not is_final and self.on_partial is not None:
+                    self.on_partial(text)
+            except Exception:
+                pass
         if self.auto_turn:
             await self._watch_for_turn_end(data)
 

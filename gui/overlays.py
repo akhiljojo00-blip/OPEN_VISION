@@ -1903,3 +1903,58 @@ class RemoteKeyOverlay(QWidget):
         self.closed.emit()
 
 
+class TargetHighlightOverlay(QWidget):
+    """Click-through, non-activating highlight rect shown briefly around target clicks."""
+
+    def __init__(self) -> None:
+        super().__init__(None)
+        self.setWindowFlags(
+            Qt.WindowType.FramelessWindowHint
+            | Qt.WindowType.Tool
+            | Qt.WindowType.WindowStaysOnTopHint
+            | Qt.WindowType.WindowTransparentForInput
+            | Qt.WindowType.WindowDoesNotAcceptFocus
+        )
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
+        self._label = ""
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.timeout.connect(self.hide)
+
+    def show_rect(self, x: int, y: int, w: int, h: int, label: str = "", hold_ms: int = 550) -> None:
+        pad = 6
+        self._label = str(label or "")[:36]
+        label_h = 20 if self._label else 0
+        gx = int(x) - pad
+        gy = int(y) - pad - label_h
+        gw = max(24, int(w)) + pad * 2
+        gh = max(24, int(h)) + pad * 2 + label_h
+        self.setGeometry(gx, gy, gw, gh)
+        self.show()
+        self.raise_()
+        self.update()
+        self._timer.start(max(120, int(hold_ms)))
+
+    def paintEvent(self, _ev) -> None:
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        top_off = 20 if self._label else 0
+        rect = self.rect().adjusted(3, 3 + top_off, -3, -3)
+        pen = QPen(QColor(C.PRI))
+        pen.setWidth(2)
+        p.setPen(pen)
+        p.setBrush(QColor(0, 212, 255, 24))
+        p.drawRoundedRect(rect, 6, 6)
+        if self._label:
+            p.setFont(hud_font(9, QFont.Weight.Bold))
+            p.setBrush(QColor(C.PANEL))
+            p.setPen(QColor(C.PRI))
+            tag_w = min(self.width() - 4, max(44, len(self._label) * 7 + 12))
+            p.drawRoundedRect(2, 1, tag_w, 17, 4, 4)
+            p.setPen(QColor(C.WHITE))
+            p.drawText(8, 13, self._label)
+        p.end()
+
+

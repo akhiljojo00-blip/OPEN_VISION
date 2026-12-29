@@ -104,6 +104,44 @@ AFTER_KEY_S = 0.03
 CLIPBOARD_S = 0.07     # the clipboard is asynchronous on every platform
 ASCII_INTERVAL = 0.012
 
+CURSOR_SPEED_S: dict[str, float] = {
+    "instant": 0.0,
+    "fast": 0.08,
+    "normal": MOVE_S,
+    "slow": 0.30,
+}
+
+# Optional click-through HUD highlight callback: (x, y, w, h, label) -> None.
+_highlight_fn: Any = None
+
+
+def set_highlight_fn(fn: Any) -> None:
+    """Install a thread-safe callback that highlights target click rects on the HUD."""
+    global _highlight_fn
+    _highlight_fn = fn
+
+
+def _notify_highlight(target: Target, point: Point) -> None:
+    fn = _highlight_fn
+    if fn is None:
+        return
+    try:
+        if isinstance(target, Element):
+            fn(int(target.left), int(target.top), max(16, int(target.width)), max(16, int(target.height)), str(target.label or ""))
+        else:
+            fn(int(point.x) - 18, int(point.y) - 18, 36, 36, str(point.label or ""))
+    except Exception:
+        pass
+
+
+def effective_move_s() -> float:
+    """Return configured cursor travel duration in seconds (never raises)."""
+    try:
+        from memory.config_manager import get_cursor_speed
+        return float(CURSOR_SPEED_S.get(get_cursor_speed(), MOVE_S))
+    except Exception:
+        return MOVE_S
+
 
 # ---------------------------------------------------------------------------
 # Cooperative emergency halt hook (set by ULTRON stop watcher during a run).
@@ -422,13 +460,11 @@ def _occluding_process(point: Point) -> str:
 
 
 def _move_to(point: Point, *, fast_mode: bool = False) -> None:
-    if fast_mode:
-        pyautogui.moveTo(point.x, point.y, duration=0.0)
-        return
-    pyautogui.moveTo(point.x, point.y, duration=MOVE_S)
+    dur = 0.0 if fast_mode else effective_move_s()
+    pyautogui.moveTo(point.x, point.y, duration=dur)
     if is_halted():
         return
-    if HOVER_S:
+    if not fast_mode and HOVER_S:
         time.sleep(HOVER_S)
 
 
@@ -461,6 +497,7 @@ def click(target: Target, *, button: str = "left", clicks: int = 1,
     assert point is not None
 
     warnings: list[str] = _aim_warnings(target)
+    _notify_highlight(target, point)
     try:
         _move_to(point, fast_mode=fast_mode)
 
@@ -557,7 +594,7 @@ def drag(start: Target, end: Target, *, duration: float = 0.45) -> Act:
         # has started cannot be taken back halfway.
         if _lands_on_self(b.x, b.y):
             return _fail("drag", SELF_POINT, target=b.label, origin=b.origin)
-        pyautogui.moveTo(a.x, a.y, duration=MOVE_S)
+        pyautogui.moveTo(a.x, a.y, duration=effective_move_s())
         if is_halted():
             return _fail("drag", "aborted by emergency stop",
                          target=a.label, origin=a.origin, point=(a.x, a.y))
@@ -640,7 +677,7 @@ def scroll(direction: str = "down", amount: int = 3, *,
         assert point is not None
         label, origin = point.label, point.origin
         try:
-            pyautogui.moveTo(point.x, point.y, duration=MOVE_S)
+            pyautogui.moveTo(point.x, point.y, duration=effective_move_s())
         except Exception as e:
             return _fail("scroll", f"the cursor could not be moved: {e}")
         if _lands_on_self(point.x, point.y):

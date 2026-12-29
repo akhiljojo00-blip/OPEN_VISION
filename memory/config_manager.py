@@ -1046,6 +1046,26 @@ def set_pilot_mode(enabled: bool) -> None:
     _patch_config(pilot_mode=bool(enabled))
 
 
+_VALID_CURSOR_SPEEDS = ("instant", "fast", "normal", "slow")
+
+
+def get_cursor_speed() -> str:
+    """Automation cursor movement preset: instant | fast | normal | slow."""
+    try:
+        val = str(load_api_keys().get("cursor_speed", "normal") or "normal").strip().lower()
+        return val if val in _VALID_CURSOR_SPEEDS else "normal"
+    except Exception:
+        return "normal"
+
+
+def set_cursor_speed(speed: str) -> None:
+    """Persist automation cursor speed preset safely."""
+    val = str(speed or "").strip().lower()
+    if val not in _VALID_CURSOR_SPEEDS:
+        raise ValueError(f"invalid cursor_speed {speed!r}; expected one of {_VALID_CURSOR_SPEEDS}")
+    _patch_config(cursor_speed=val)
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 #  Independent ULTRON Gemini Credential & Fallback Policy (no silent sharing!)
 # ─────────────────────────────────────────────────────────────────────────────
