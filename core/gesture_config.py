@@ -1,5 +1,5 @@
 """
-core/gesture_config.py — Configuration and calibration settings for JARVIS AirControl.
+core/gesture_config.py — Configuration and calibration settings for VISION AirControl.
 
 Integrates with memory.config_manager to persist user settings safely in config/api_keys.json
 under the 'plugin_config.aircontrol' namespace, ensuring atomic file operations and
@@ -13,7 +13,7 @@ from typing import Any, Tuple
 
 @dataclass
 class GestureConfig:
-    """Configuration for JARVIS AirControl gesture recognition and desktop actuation."""
+    """Configuration for VISION AirControl gesture recognition and desktop actuation."""
 
     # Startup & Hardware
     enabled_on_startup: bool = False

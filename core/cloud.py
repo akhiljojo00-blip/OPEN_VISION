@@ -2707,7 +2707,7 @@ def init_link(state: CloudState, host: str = "", port: int = 0, rotate: bool = F
 # ═════════════════════════════════════════════════════════════════════════════
 
 _UNIT = """[Unit]
-Description=JARVIS cloud body
+Description=VISION cloud body
 After=network-online.target
 Wants=network-online.target
 

@@ -69,7 +69,7 @@ class ValidationScorecard:
         status_str = "PASS" if self.all_passed else "FAIL"
         lines = [
             "=" * 72,
-            f"JARVIS AIRCONTROL 1.1 — HARDWARE VALIDATION SCORECARD [{status_str}]",
+            f"VISION AIRCONTROL 1.1 — HARDWARE VALIDATION SCORECARD [{status_str}]",
             "=" * 72,
             f"1. Cursor Targeting Stability: {self.targeting_success_rate:.1f}% (Avg Jitter: {self.targeting_avg_jitter_px:.2f} px)",
             f"2. False Clicks (Noise Rejection): {self.false_clicks_detected} unintended clicks (Goal: 0)",
@@ -605,7 +605,7 @@ class HardwareValidationExercise:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="JARVIS AirControl 1.1 Hardware Validation Exercise")
+    parser = argparse.ArgumentParser(description="VISION AirControl 1.1 Hardware Validation Exercise")
     parser.add_argument("--benchmark", action="store_true", help="Run automated benchmark suite")
     parser.add_argument("--live", action="store_true", help="Run with live physical camera")
     args = parser.parse_args()

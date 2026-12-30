@@ -1,5 +1,5 @@
 """
-gui/aircontrol_overlay.py — Native PyQt6 control panel for JARVIS AirControl.
+gui/aircontrol_overlay.py — Native PyQt6 control panel for VISION AirControl.
 
 Features:
   - Real-time status badge (OFF, ACTIVE, PAUSED, CAMERA ERROR, UNAVAILABLE, etc.).
@@ -39,7 +39,7 @@ from gui.theme import C
 
 
 class AirControlOverlay(_HudOverlay):
-    """Floating HUD overlay for JARVIS AirControl settings and live visualizer."""
+    """Floating HUD overlay for VISION AirControl settings and live visualizer."""
 
     _OW = 540
 

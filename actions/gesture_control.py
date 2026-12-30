@@ -1,5 +1,5 @@
 """
-actions/gesture_control.py — Voice-activated control for JARVIS AirControl.
+actions/gesture_control.py — Voice-activated control for VISION AirControl.
 
 Auto-discovered by core.action_loader. Exposes the TOOL dictionary and handler
 for activating, stopping, pausing, resuming, and adjusting AirControl hand gestures.
@@ -13,7 +13,7 @@ from core.gesture_controller import get_controller
 
 
 def gesture_control(parameters: dict[str, Any], player=None, **_) -> str:
-    """Voice handler for JARVIS AirControl."""
+    """Voice handler for VISION AirControl."""
     action = str(parameters.get("action", "")).strip().lower()
     value = parameters.get("value")
 
@@ -114,7 +114,7 @@ def gesture_control(parameters: dict[str, Any], player=None, **_) -> str:
 TOOL = {
     "name": "gesture_control",
     "description": (
-        "Controls JARVIS AirControl — the touchless hand-gesture desktop control system. "
+        "Controls VISION AirControl — the touchless hand-gesture desktop control system. "
         "Use when the user asks to enable, start, activate, disable, stop, pause, resume, "
         "adjust sensitivity, or toggle the hand-tracking camera preview. "
         "Actions: 'enable' (start hand control), 'disable' (stop hand control), "
