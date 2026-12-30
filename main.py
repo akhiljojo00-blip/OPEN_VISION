@@ -357,7 +357,7 @@ def _load_system_prompt() -> str:
         return PROMPT_PATH.read_text(encoding="utf-8")
     except Exception:
         return (
-            "You are JARVIS, Tony Stark's AI assistant. "
+            "You are VISION, an AI desktop assistant. "
             "Be concise, direct, and always use the provided tools to complete tasks. "
             "Never simulate or guess results — always call the appropriate tool."
         )
@@ -1524,7 +1524,7 @@ class JarvisLive:
             self._asst_name = get_assistant_name()
             _user_name = get_user_name()
         except Exception:
-            self._asst_name = "JARVIS"
+            self._asst_name = "VISION"
             _user_name = ""
 
         memory     = load_memory()

@@ -27,7 +27,7 @@ from gui.style import btn_css, hud_font, px_font, scroll_css
 from gui.theme import C
 
 _FIVE_PROVIDERS = (
-    ("gemini", "JARVIS Gemini", "primary_gemini"),
+    ("gemini", "VISION Gemini", "primary_gemini"),
     ("ultron_gemini", "ULTRON Gemini", "ultron_gemini"),
     ("xai", "xAI", "openai_compat@xai"),
     ("openrouter", "OpenRouter", "openai_compat@openrouter"),
@@ -61,9 +61,9 @@ def _usage_summary_text(tracker: Any = None) -> str:
         js = ut.summary("jarvis")
         us = ut.summary("ultron")
         fb = cm.get_ultron_fallback_policy()
-        fb_txt = "JARVIS-fallback=ON" if fb.get("allow_jarvis_key") else "no silent fallback"
+        fb_txt = "VISION-fallback=ON" if fb.get("allow_jarvis_key") else "no silent fallback"
         return (
-            f"JARVIS: {js['requests_last_day']}/{jb['max_requests_per_day'] or '∞'} req/d  ·  "
+            f"VISION: {js['requests_last_day']}/{jb['max_requests_per_day'] or '∞'} req/d  ·  "
             f"ULTRON: {us['requests_last_day']}/{ub['max_requests_per_day'] or '∞'} req/d "
             f"(~${us['estimated_cost_usd_last_day']:.4f}/${ub['max_estimated_cost_usd_per_day']:.2f} est.) "
             f"· {fb_txt}"
@@ -156,7 +156,7 @@ class VisionConsoleOverlay(_HudOverlay):
         mc_lay.setSpacing(8)
 
         mc_top = QHBoxLayout()
-        self._mode_badge = QLabel("JARVIS", self._mode_card)
+        self._mode_badge = QLabel("VISION", self._mode_card)
         self._mode_badge.setFont(px_font(10, QFont.Weight.DemiBold, mono=True))
         self._mode_badge.setStyleSheet(f"color: {C.PRI}; background: transparent; border: none;")
         mc_top.addWidget(self._mode_badge)
@@ -314,7 +314,7 @@ class VisionConsoleOverlay(_HudOverlay):
         # Safety & attribution footer
         from core import brand as _brand
         foot = QLabel(
-            f"{_brand.PRODUCT_NAME} — {_brand.DEVELOPER_CREDIT} · "
+            f"{_brand.PRODUCT_NAME} — {_brand.DEVELOPER_CREDIT} ({_brand.DEVELOPER_GITHUB}) · "
             "Upstream Mark LVII by FatihMakes (CC BY-NC 4.0) · "
             "ultron_enabled=False · manual_hardware_verified=False · AirControl optional",
             self,
@@ -386,10 +386,10 @@ class VisionConsoleOverlay(_HudOverlay):
             self._mode_card.setStyleSheet(
                 f"QFrame {{ background: {C.BAR_BG}; border: 1px solid {C.BORDER}; border-radius: 6px; }}"
             )
-            self._mode_badge.setText("JARVIS · DEFAULT")
+            self._mode_badge.setText("VISION · DEFAULT")
             self._mode_badge.setStyleSheet(f"color: {C.PRI}; background: transparent; border: none;")
             self._mode_desc.setText(
-                "ULTRON is disabled by default. JARVIS handles voice, text, and desktop tools "
+                "ULTRON is disabled by default. VISION handles voice, text, and desktop tools "
                 "normally. Enabling turns on restricted multi-step tasks; unrestricted autonomy stays off."
             )
             self._toggle_btn.setText("Enable restricted mode")

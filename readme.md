@@ -1,10 +1,10 @@
-# VISION — Unified AI Desktop Assistant
+# VISION — AI Desktop Assistant
 
-**Developed by Akhil Jojo**  
+**Developed by Akhil Jojo** · GitHub: [akhiljojo00-blip](https://github.com/akhiljojo00-blip)  
 Startup status: **`VISION ONLINE`**  
 Startup greeting: *`"At your service. For you, always ready, sir."`*
 
-**VISION** is a unified Windows desktop AI assistant combining **JARVIS** conversational intelligence, **ULTRON** bounded multi-step desktop & browser computer use, **News Intelligence** (morning briefings & web search), and read-only **Personal Intelligence** (Gmail, Google Calendar in `Asia/Kolkata`, and Todoist API v1) inside a single native PyQt6 application.
+**VISION** is a unified Windows desktop AI assistant combining conversational voice/text intelligence (**VISION** mode), **ULTRON** bounded multi-step desktop & browser computer use, silent low-latency **Pilot Mode (`F6`)**, **News Intelligence** (morning briefings & web search), and read-only **Personal Intelligence** (Gmail, Google Calendar in `Asia/Kolkata`, and Todoist API v1) inside a single native PyQt6 application.
 
 > **Product separation:**  
 > - **Product A — `JARVIS-Mark-LVII/`**: Standalone original JARVIS Mark LVII + AirControl gesture control (preserved independently from verified commit `94d0974`).  
@@ -87,8 +87,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full details.
 
 ```powershell
 # 1. Clone the repository
-git clone https://github.com/akhiljojo00-blip/JARVIS-Mark-LVII.git
-cd JARVIS-Mark-LVII
+git clone https://github.com/akhiljojo00-blip/VISION.git
+cd VISION
 
 # 2. Install dependencies with Python 3.13
 py -3.13 -m pip install -r requirements.txt
@@ -102,7 +102,7 @@ On first launch, VISION opens its setup screen where you enter your API key (sto
 ### Enabling ULTRON Restricted Mode
 
 ULTRON starts disabled (`ultron_enabled = False`). To enable restricted mode:
-1. Click the **`JARVIS`** mode chip in the top header (or open the **ULTRON** tab in the left rail).
+1. Click the **`VISION`** mode chip in the top header (or open the **ULTRON** tab in the left rail).
 2. Click **Enable restricted mode**, read the physical validation notice, and click **Confirm enable**.
 3. To disable immediately at any time, click **Disable ULTRON** or press **STOP**.
 
@@ -191,8 +191,8 @@ See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
 
 ## License & Attribution
 
-**VISION integration, dual-mode UI, ULTRON engine, credential isolation, and Personal Intelligence:**  
-**Developed by Akhil Jojo**
+**VISION integration, Pilot Mode, deterministic window/browser precision, dual-mode UI, ULTRON engine, credential isolation, and Personal Intelligence:**  
+**Developed by Akhil Jojo** ([https://github.com/akhiljojo00-blip](https://github.com/akhiljojo00-blip))
 
 Upstream projects & architectural inspiration (all original licenses and notices preserved):
 

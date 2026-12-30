@@ -193,7 +193,7 @@ class NavRail(QWidget):
         lay.setContentsMargins(4, 10, 4, 10)
         lay.setSpacing(6)
 
-        self._btn_jarvis = _RailButton("◉", "JARVIS", self)
+        self._btn_jarvis = _RailButton("◉", "VISION", self)
         self._btn_jarvis.clicked.connect(lambda: self.mode_selected.emit(0))
         lay.addWidget(self._btn_jarvis, 0, Qt.AlignmentFlag.AlignHCenter)
 
@@ -806,9 +806,9 @@ class UltronWorkspace(QWidget):
             js = ut.summary("jarvis")
             us = ut.summary("ultron")
             fb = cm.get_ultron_fallback_policy()
-            fb_txt = "JARVIS fallback opt-in ON" if fb.get("allow_jarvis_key") else "No silent fallback"
+            fb_txt = "VISION fallback opt-in ON" if fb.get("allow_jarvis_key") else "No silent fallback"
             self._budget_lbl.setText(
-                f"JARVIS: {js['requests_last_day']}/{jb['max_requests_per_day'] or '∞'} req/d\n"
+                f"VISION: {js['requests_last_day']}/{jb['max_requests_per_day'] or '∞'} req/d\n"
                 f"ULTRON: {us['requests_last_day']}/{ub['max_requests_per_day'] or '∞'} req/d "
                 f"· ~${us['estimated_cost_usd_last_day']:.4f}/${ub['max_estimated_cost_usd_per_day']:.2f} est.\n"
                 f"Policy: {fb_txt} (separate GCP project required for separate quota)"

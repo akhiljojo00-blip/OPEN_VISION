@@ -79,7 +79,7 @@ class AirControlOverlay(_HudOverlay):
         # ── Header ──────────────────────────────────────────────────────────
         hdr = QHBoxLayout()
         title_box = QVBoxLayout()
-        title = QLabel("✋  JARVIS AIRCONTROL")
+        title = QLabel("✋  VISION AIRCONTROL")
         title.setFont(hud_font(12, QFont.Weight.Bold))
         title.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         title_box.addWidget(title)

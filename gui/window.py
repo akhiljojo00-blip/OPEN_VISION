@@ -145,6 +145,13 @@ class MainWindow(QMainWindow):
             apply_ui_accent(_ui_color)
 
         self.setWindowTitle(f"{_brand.PRODUCT_NAME} — {APP_VERSION}")
+        _ico = Path(__file__).resolve().parent.parent / "config" / "vision.ico"
+        if _ico.is_file():
+            try:
+                from PyQt6.QtGui import QIcon
+                self.setWindowIcon(QIcon(str(_ico)))
+            except Exception:
+                pass
         self.setMinimumSize(_MIN_W, _MIN_H)
         self.resize(_DEFAULT_W, _DEFAULT_H)
 
@@ -1080,7 +1087,7 @@ class MainWindow(QMainWindow):
         desktop = self._get_desktop_dir()
 
         # Arc-reactor icon (.ico — also exported as .png for Linux/macOS)
-        ico_path = Path(__file__).resolve().parent.parent / "config" / "jarvis.ico"
+        ico_path = Path(__file__).resolve().parent.parent / "config" / "vision.ico"
         if not ico_path.exists():
             self._build_jarvis_icon(ico_path)
 
@@ -1091,14 +1098,14 @@ class MainWindow(QMainWindow):
             if _os == "Windows":
                 pythonw  = python.parent / "pythonw.exe"
                 target   = str(pythonw if pythonw.exists() else python)
-                lnk      = str(desktop / "J.A.R.V.I.S.lnk")
+                lnk      = str(desktop / "VISION.lnk")
                 icon_loc = str(ico_path) if ico_path.exists() else f"{target},0"
                 self._create_lnk_windows(lnk, target, str(script),
                                          str(script.parent), icon_loc)
 
             # ── macOS — proper .app bundle (no Terminal window) ───────────────
             elif _os == "Darwin":
-                app     = desktop / "J.A.R.V.I.S.app"
+                app     = desktop / "VISION.app"
                 mac_dir = app / "Contents" / "MacOS"
                 res_dir = app / "Contents" / "Resources"
                 mac_dir.mkdir(parents=True, exist_ok=True)
@@ -1106,7 +1113,7 @@ class MainWindow(QMainWindow):
 
                 # Launcher executable (bash — runs as background process,
                 # macOS does NOT open Terminal for executables inside .app bundles)
-                launcher = mac_dir / "JARVIS"
+                launcher = mac_dir / "VISION"
                 launcher.write_text(
                     "#!/usr/bin/env bash\n"
                     f'cd "{script.parent}"\n'
@@ -1121,10 +1128,10 @@ class MainWindow(QMainWindow):
                     '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
                     '"http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
                     '<plist version="1.0"><dict>\n'
-                    '  <key>CFBundleExecutable</key><string>JARVIS</string>\n'
+                    '  <key>CFBundleExecutable</key><string>VISION</string>\n'
                     '  <key>CFBundleIdentifier</key>'
-                    '<string>com.jarvis.assistant</string>\n'
-                    '  <key>CFBundleName</key><string>J.A.R.V.I.S</string>\n'
+                    '<string>com.vision.assistant</string>\n'
+                    '  <key>CFBundleName</key><string>VISION</string>\n'
                     '  <key>CFBundlePackageType</key><string>APPL</string>\n'
                     '  <key>CFBundleVersion</key><string>1.0</string>\n'
                     '</dict></plist>\n'
@@ -1162,10 +1169,10 @@ class MainWindow(QMainWindow):
                         png_path = ico_path  # fallback to .ico
 
                 icon_line = f"Icon={png_path}\n" if png_path.exists() else ""
-                desk = desktop / "J.A.R.V.I.S.desktop"
+                desk = desktop / "VISION.desktop"
                 desk.write_text(
                     "[Desktop Entry]\n"
-                    "Name=J.A.R.V.I.S\n"
+                    "Name=VISION\n"
                     f"Exec={python} {script}\n"
                     f"Path={script.parent}\n"
                     "Type=Application\n"
@@ -1313,12 +1320,12 @@ class MainWindow(QMainWindow):
         self._state_chip = StateChip()
         lay.addWidget(self._state_chip)
 
-        # Compact clickable VISION mode indicator (JARVIS / ULTRON RESTRICTED)
-        self._mode_chip = QPushButton("JARVIS", w)
+        # Compact clickable VISION mode indicator (VISION / ULTRON RESTRICTED)
+        self._mode_chip = QPushButton("VISION", w)
         self._mode_chip.setFixedHeight(26)
         self._mode_chip.setFont(px_font(9, QFont.Weight.DemiBold, mono=True, spacing=0.8))
         self._mode_chip.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._mode_chip.setToolTip("Switch between JARVIS and ULTRON workspaces (never cancels active tasks)")
+        self._mode_chip.setToolTip("Switch between VISION and ULTRON workspaces (never cancels active tasks)")
         self._mode_chip.clicked.connect(self._toggle_workspace_mode)
         lay.addWidget(self._mode_chip)
         self._refresh_mode_chip()
@@ -2435,7 +2442,7 @@ class MainWindow(QMainWindow):
                 key = winreg.OpenKey(winreg.HKEY_CURRENT_USER,
                     r"Software\Microsoft\Windows\CurrentVersion\Run", 0, winreg.KEY_READ)
                 try:
-                    winreg.QueryValueEx(key, "JARVIS_AI")
+                    winreg.QueryValueEx(key, "VISION_AI")
                     return True
                 except FileNotFoundError:
                     return False
@@ -2443,9 +2450,9 @@ class MainWindow(QMainWindow):
                     winreg.CloseKey(key)
             elif _OS == "Darwin":
                 return (Path.home() / "Library" / "LaunchAgents"
-                        / "com.jarvis.assistant.plist").exists()
+                        / "com.vision.assistant.plist").exists()
             else:
-                return (Path.home() / ".config" / "autostart" / "jarvis.desktop").exists()
+                return (Path.home() / ".config" / "autostart" / "vision.desktop").exists()
         except Exception:
             return False
 
@@ -2458,17 +2465,17 @@ class MainWindow(QMainWindow):
                 reg = winreg.OpenKey(winreg.HKEY_CURRENT_USER,
                     r"Software\Microsoft\Windows\CurrentVersion\Run", 0, winreg.KEY_ALL_ACCESS)
                 if currently_on:
-                    winreg.DeleteValue(reg, "JARVIS_AI")
+                    winreg.DeleteValue(reg, "VISION_AI")
                 else:
                     pythonw = Path(sys.executable).parent / "pythonw.exe"
                     exe = str(pythonw if pythonw.exists() else sys.executable)
-                    winreg.SetValueEx(reg, "JARVIS_AI", 0, winreg.REG_SZ,
+                    winreg.SetValueEx(reg, "VISION_AI", 0, winreg.REG_SZ,
                                       f'"{exe}" "{script}"')
                 winreg.CloseKey(reg)
             elif _OS == "Darwin":
                 plist_dir = Path.home() / "Library" / "LaunchAgents"
                 plist_dir.mkdir(parents=True, exist_ok=True)
-                plist = plist_dir / "com.jarvis.assistant.plist"
+                plist = plist_dir / "com.vision.assistant.plist"
                 if currently_on:
                     plist.unlink(missing_ok=True)
                 else:
@@ -2477,7 +2484,7 @@ class MainWindow(QMainWindow):
                         '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
                         '"http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
                         '<plist version="1.0"><dict>\n'
-                        '  <key>Label</key><string>com.jarvis.assistant</string>\n'
+                        '  <key>Label</key><string>com.vision.assistant</string>\n'
                         '  <key>ProgramArguments</key><array>\n'
                         f'    <string>{sys.executable}</string>\n'
                         f'    <string>{script}</string>\n'
@@ -2488,7 +2495,7 @@ class MainWindow(QMainWindow):
             else:
                 desk_dir = Path.home() / ".config" / "autostart"
                 desk_dir.mkdir(parents=True, exist_ok=True)
-                desk = desk_dir / "jarvis.desktop"
+                desk = desk_dir / "vision.desktop"
                 if currently_on:
                     desk.unlink(missing_ok=True)
                 else:
@@ -2594,7 +2601,7 @@ class MainWindow(QMainWindow):
                               else "◉  HUD: REACTOR CORE")
         self._hud_btn.setStyleSheet(btn_css("choice"))
         self._hud_btn.setToolTip(
-            "An animated head that speaks your words and shows what JARVIS is "
+            "An animated head that speaks your words and shows what VISION is "
             "doing. Tap to switch to the reactor core."
             if face else
             "A 3-D reactor core that turns with the state and moves with your "
@@ -2937,7 +2944,7 @@ class MainWindow(QMainWindow):
         lay.setContentsMargins(10, 4, 6, 4)
         lay.setSpacing(8)
 
-        lbl = QLabel("JARVIS · IDLE", pill)
+        lbl = QLabel("VISION · IDLE", pill)
         lbl.setFont(px_font(9, QFont.Weight.DemiBold, mono=True))
         lbl.setStyleSheet(f"color: {C.TEXT_DIM}; border: none; background: transparent;")
         lay.addWidget(lbl)
@@ -3041,7 +3048,7 @@ class MainWindow(QMainWindow):
                 res = vt.run_desktop_task(goal, redirect=redirect, player=player)
                 win._log_sig.emit(f"SYS: {res}")
             except Exception as exc:
-                win._ultron_status_sig.emit("JARVIS", "ERROR", f"{type(exc).__name__}: {exc}")
+                win._ultron_status_sig.emit("VISION", "ERROR", f"{type(exc).__name__}: {exc}")
 
         threading.Thread(target=_worker, daemon=True, name="vision-ui-dispatch").start()
 
@@ -3064,7 +3071,7 @@ class MainWindow(QMainWindow):
                 pulse.set_activity("ultron_active")
             else:
                 pulse.set_activity("idle")
-        if m == "JARVIS" and s in ("IDLE", "DISABLED"):
+        if m in ("JARVIS", "VISION") and s in ("IDLE", "DISABLED"):
             pill.hide()
             return
         short = f"{m} · {s}" + (f" — {d[:48]}" if d else "")
@@ -3100,7 +3107,7 @@ class MainWindow(QMainWindow):
                     f"QPushButton:hover {{ background: {C.BAR_BG}; }}"
                 )
             else:
-                chip.setText("JARVIS")
+                chip.setText("VISION")
                 chip.setStyleSheet(
                     f"QPushButton {{ background: {C.PANEL}; color: {C.PRI}; "
                     f"border: 1px solid {C.BORDER}; border-radius: 5px; padding: 2px 10px; }}"
